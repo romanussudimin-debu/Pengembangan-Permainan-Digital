@@ -32,6 +32,12 @@ nav{display:flex;gap:4px;flex-wrap:wrap}
 nav button{background:transparent;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
 nav button:hover,nav button.active{background:rgba(255,255,255,.2)}
 .lang{background:var(--acc);color:#1f2d33;border:0;border-radius:20px;padding:6px 14px;font-weight:700;cursor:pointer}
+/* Tombol hamburger (☰): hanya tampil di layar kecil */
+.burger{display:none;background:transparent;border:1px solid rgba(255,255,255,.5);border-radius:8px;width:42px;height:38px;cursor:pointer;padding:0;flex-direction:column;align-items:center;justify-content:center;gap:5px}
+.burger span{display:block;width:22px;height:2px;background:#fff;border-radius:2px;transition:.25s}
+header.open .burger span:nth-child(1){transform:translateY(7px) rotate(45deg)}
+header.open .burger span:nth-child(2){opacity:0}
+header.open .burger span:nth-child(3){transform:translateY(-7px) rotate(-45deg)}
 
 /* ===== 3. TATA LETAK UMUM ===== */
 main{max-width:1150px;margin:auto;padding:20px 16px 30px}
@@ -101,10 +107,15 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9fd0d6;border-color:v
 .modal .box{background:#fff;border-radius:var(--rad);padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
 
 /* ===== 8. RESPONSIF (HP) ===== */
-@media (max-width:760px){
+@media (max-width:860px){
   .two{grid-template-columns:1fr}
-  .brand{min-width:100%}
-  nav button{padding:7px 9px;font-size:.9rem}
+  .brand{min-width:0}
+  .burger{display:flex;order:3}
+  .lang{order:2}
+  /* Menu disembunyikan, muncul ke bawah saat hamburger ditekan */
+  nav{display:none;order:4;width:100%;flex-direction:column;gap:2px;padding:6px 0 4px;border-top:1px solid rgba(255,255,255,.2)}
+  header.open nav{display:flex}
+  nav button{text-align:left;padding:11px 12px;font-size:1rem}
 }
 
 /* ===== 9. CETAK: hanya area #printArea yang dicetak ===== */
@@ -123,7 +134,8 @@ input:focus,select:focus,textarea:focus{outline:2px solid #9fd0d6;border-color:v
 <header>
   <div class="hwrap">
     <div class="brand">🚐 PT. Bersama Berwisata Bali<small data-i18n="tagline"></small></div>
-    <nav>
+    <button class="burger" id="btnMenu" aria-label="Menu" aria-expanded="false" onclick="toggleMenu()"><span></span><span></span><span></span></button>
+    <nav id="menuNav">
       <button data-page="katalog" data-i18n="nav_katalog"></button>
       <button data-page="pesan" data-i18n="nav_pesan"></button>
       <button data-page="cek" data-i18n="nav_cek"></button>
@@ -537,7 +549,15 @@ function buka(page) {
   document.querySelectorAll('section.page').forEach(s => s.classList.toggle('show', s.id === 'page-' + page));
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
   if (page === 'admin') renderAdmin();
+  toggleMenu(false);          // tutup menu hamburger setelah memilih halaman
   window.scrollTo(0, 0);
+}
+// Buka/tutup menu hamburger (layar HP/tablet)
+function toggleMenu(buka) {
+  const h = document.querySelector('header');
+  const open = buka === undefined ? !h.classList.contains('open') : buka;
+  h.classList.toggle('open', open);
+  $('btnMenu').setAttribute('aria-expanded', open);
 }
 document.querySelectorAll('nav button').forEach(b => b.onclick = () => buka(b.dataset.page));
 

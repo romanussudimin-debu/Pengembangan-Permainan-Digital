@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PT. Bersama Berwisata Bali — Rental Mobil + Sopir</title>
+<!--
+  Aplikasi Rental Mobil PT. Bersama Berwisata Bali
+  Satu file: HTML + CSS + JavaScript murni (tanpa framework, tanpa server).
+  Data disimpan di localStorage browser.
+  Dibuat untuk tugas kuliah Sistem Informasi. Harga mengacu pada situs referensi cheapbalitransport.com.
+-->
+<style>
+/* ===== 1. VARIABEL WARNA & DASAR ===== */
+:root{
+  --pri:#0f5e6e; --pri2:#0a4450; --acc:#f2a541; --bg:#f3f6f7; --card:#fff;
+  --txt:#1f2d33; --mut:#66787f; --line:#dbe4e7;
+  --ok:#2e8b57; --warn:#c98500; --err:#c0392b; --info:#2c6fbb; --rad:12px;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",Roboto,Arial,sans-serif;background:var(--bg);color:var(--txt);line-height:1.5}
+h1,h2,h3{margin:.2em 0 .5em;line-height:1.25}
+button,input,select,textarea{font:inherit}
+a{color:var(--pri)}
+
+/* ===== 2. HEADER & NAVIGASI ===== */
+header{background:var(--pri);color:#fff;position:sticky;top:0;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.18)}
+.hwrap{max-width:1150px;margin:auto;display:flex;align-items:center;gap:10px;padding:10px 16px;flex-wrap:wrap}
+.brand{flex:1;min-width:210px;font-weight:700;font-size:1.08rem}
+.brand small{display:block;font-weight:400;opacity:.85;font-size:.75rem}
+nav{display:flex;gap:4px;flex-wrap:wrap}
+nav button{background:transparent;color:#fff;border:0;padding:8px 12px;border-radius:8px;cursor:pointer}
+nav button:hover,nav button.active{background:rgba(255,255,255,.2)}
+.lang{background:var(--acc);color:#1f2d33;border:0;border-radius:20px;padding:6px 14px;font-weight:700;cursor:pointer}
+
+/* ===== 3. TATA LETAK UMUM ===== */
+main{max-width:1150px;margin:auto;padding:20px 16px 30px}
+section.page{display:none} section.page.show{display:block}
+.card{background:var(--card);border:1px solid var(--line);border-radius:var(--rad);padding:18px;box-shadow:0 1px 3px rgba(0,0,0,.04)}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(250px,1fr))}
+.row{display:flex;gap:12px;flex-wrap:wrap;align-items:flex-end}
+.muted{color:var(--mut);font-size:.9rem}
+.hero{background:linear-gradient(120deg,var(--pri),#1d8a8a);color:#fff;border-radius:var(--rad);padding:24px;margin-bottom:18px}
+.hero p{margin:.3em 0;opacity:.95}
+.notice{background:#fff8e8;border:1px solid #f1d9a4;border-radius:10px;padding:10px 14px;font-size:.88rem;margin:14px 0}
+footer{text-align:center;color:var(--mut);font-size:.85rem;padding:18px 16px 30px;max-width:1150px;margin:auto}
+
+/* ===== 4. TOMBOL, FORM, BADGE ===== */
+.btn{background:var(--pri);color:#fff;border:0;border-radius:8px;padding:9px 16px;cursor:pointer;font-weight:600}
+.btn:hover{background:var(--pri2)}
+.btn.sec{background:#e7eef0;color:var(--txt)} .btn.sec:hover{background:#d6e2e5}
+.btn.red{background:var(--err)} .btn.acc{background:var(--acc);color:#1f2d33}
+.btn.sm{padding:5px 10px;font-size:.85rem}
+.btn:disabled{background:#b9c5c9;cursor:not-allowed}
+label{display:block;font-size:.88rem;font-weight:600;margin-bottom:4px}
+.f{flex:1;min-width:180px;margin-bottom:12px}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid #c5d2d6;border-radius:8px;background:#fff}
+input:focus,select:focus,textarea:focus{outline:2px solid #9fd0d6;border-color:var(--pri)}
+.badge{display:inline-block;padding:2px 10px;border-radius:20px;font-size:.78rem;font-weight:700}
+.b-ok{background:#e1f3e8;color:var(--ok)} .b-no{background:#fbe3e0;color:var(--err)}
+.st-Menunggu{background:#fff1d6;color:var(--warn)} .st-Dikonfirmasi{background:#e0ecfa;color:var(--info)}
+.st-Selesai{background:#e1f3e8;color:var(--ok)} .st-Dibatalkan{background:#eee;color:#777}
+.alert{border-radius:8px;padding:10px 14px;margin:10px 0;font-size:.9rem}
+.alert.err{background:#fde8e6;color:var(--err);border:1px solid #f3c1bb}
+.alert.ok{background:#e4f5ea;color:var(--ok);border:1px solid #bfe3cc}
+.alert ul{margin:4px 0;padding-left:20px}
+
+/* ===== 5. KARTU MOBIL ===== */
+.car .ico{font-size:2.4rem;line-height:1}
+.car h3{margin:.4em 0 .1em}
+.price{display:flex;gap:8px;margin:10px 0}
+.price div{flex:1;background:#f1f6f7;border-radius:8px;padding:8px;text-align:center}
+.price b{display:block;color:var(--pri);font-size:1.02rem}
+.car.na{opacity:.7}
+
+/* ===== 6. RINGKASAN BIAYA & TABEL ===== */
+.sum{background:#f1f7f8;border:1px dashed #9fc4cb;border-radius:10px;padding:14px}
+.sum table,.tbl{width:100%;border-collapse:collapse}
+.sum td{padding:4px 0} .sum td:last-child{text-align:right;white-space:nowrap}
+.sum .tot td{border-top:2px solid var(--pri);font-weight:800;font-size:1.1rem;padding-top:8px;color:var(--pri)}
+.tblwrap{overflow-x:auto}
+.tbl th,.tbl td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left;font-size:.9rem;vertical-align:top}
+.tbl th{background:#eef4f5;white-space:nowrap}
+.tbl td.r,.tbl th.r{text-align:right}
+.two{display:grid;grid-template-columns:1.4fr 1fr;gap:18px}
+.tabs{display:flex;gap:6px;margin-bottom:14px;flex-wrap:wrap}
+.tabs button{border:1px solid var(--line);background:#fff;padding:8px 14px;border-radius:8px;cursor:pointer}
+.tabs button.active{background:var(--pri);color:#fff;border-color:var(--pri)}
+.stats{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px;margin-bottom:16px}
+.stat{background:#fff;border:1px solid var(--line);border-radius:10px;padding:12px}
+.stat b{display:block;font-size:1.4rem;color:var(--pri)}
+
+/* ===== 7. STRUK & MODAL ===== */
+.struk{font-family:"Courier New",monospace;max-width:420px;margin:auto;background:#fff;padding:16px;border:1px dashed #999;font-size:.9rem}
+.struk h3{text-align:center;margin:0} .struk .c{text-align:center}
+.struk hr{border:0;border-top:1px dashed #999}
+.struk table{width:100%;border-collapse:collapse} .struk td{padding:2px 0;vertical-align:top}
+.struk td:last-child{text-align:right}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.45);display:none;align-items:center;justify-content:center;z-index:50;padding:14px}
+.modal.show{display:flex}
+.modal .box{background:#fff;border-radius:var(--rad);padding:18px;max-width:560px;width:100%;max-height:92vh;overflow:auto}
+
+/* ===== 8. RESPONSIF (HP) ===== */
+@media (max-width:760px){
+  .two{grid-template-columns:1fr}
+  .brand{min-width:100%}
+  nav button{padding:7px 9px;font-size:.9rem}
+}
+
+/* ===== 9. CETAK: hanya area #printArea yang dicetak ===== */
+#printArea{display:none}
+@media print{
+  body>*:not(#printArea){display:none!important}
+  #printArea{display:block}
+  .struk{border:0}
+  .tbl th{background:#eee!important}
+}
+</style>
+</head>
+<body>
+
+<!-- ===== HEADER & NAVIGASI ===== -->
+<header>
+  <div class="hwrap">
+    <div class="brand">🚐 PT. Bersama Berwisata Bali<small data-i18n="tagline"></small></div>
+    <nav>
+      <button data-page="katalog" data-i18n="nav_katalog"></button>
+      <button data-page="pesan" data-i18n="nav_pesan"></button>
+      <button data-page="cek" data-i18n="nav_cek"></button>
+      <button data-page="admin" data-i18n="nav_admin"></button>
+    </nav>
+    <button class="lang" id="btnLang" onclick="gantiBahasa()">EN</button>
+  </div>
+</header>
+
+<main>
+  <!-- ===== HALAMAN 1: BERANDA / KATALOG ===== -->
+  <section class="page" id="page-katalog">
+    <div class="hero">
+      <h1 data-i18n="hero_title"></h1>
+      <p data-i18n="hero_sub"></p>
+    </div>
+
+    <div class="card" style="margin-bottom:16px">
+      <div class="row">
+        <div class="f" style="max-width:240px"><label data-i18n="cek_tanggal"></label><input type="date" id="katTanggal" onchange="renderKatalog()"></div>
+        <p class="muted" style="flex:2;margin:0 0 14px" data-i18n="kat_info"></p>
+      </div>
+    </div>
+    <div class="grid" id="katalogList"></div>
+
+    <h2 style="margin-top:26px" data-i18n="layanan_lain"></h2>
+    <div class="grid" id="layananList"></div>
+
+    <div class="notice" id="aturanBox"></div>
+  </section>
+
+  <!-- ===== HALAMAN 2: FORM PEMESANAN ===== -->
+  <section class="page" id="page-pesan">
+    <h2 data-i18n="pesan_title"></h2>
+    <div class="two">
+      <form class="card" id="formPesan" onsubmit="kirimPesanan(event)" novalidate>
+        <div class="row">
+          <div class="f"><label data-i18n="f_nama"></label><input id="pNama" maxlength="60"></div>
+          <div class="f"><label data-i18n="f_wa"></label><input id="pWa" placeholder="08123456789" inputmode="tel"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label data-i18n="f_layanan"></label><select id="pLayanan" onchange="aturForm()"></select></div>
+          <div class="f"><label data-i18n="f_tanggal"></label><input type="date" id="pTanggal" onchange="isiOpsiMobil();hitungLive()"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label data-i18n="f_mobil"></label><select id="pMobil" onchange="hitungLive()"></select></div>
+          <div class="f"><label data-i18n="f_jam"></label><input type="time" id="pJam" value="08:00" onchange="hitungLive()"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label data-i18n="f_zona"></label><select id="pZona" onchange="hitungLive()"></select></div>
+          <div class="f"><label data-i18n="f_alamat"></label><input id="pAlamat" maxlength="100" data-i18n-ph="ph_alamat"></div>
+        </div>
+        <div class="row">
+          <div class="f"><label data-i18n="f_pax"></label><input type="number" id="pPax" min="1" value="1" oninput="hitungLive()"></div>
+          <div class="f"><label id="lblOt" data-i18n="f_ot"></label><input type="number" id="pOt" min="0" max="12" value="0" oninput="hitungLive()"></div>
+        </div>
+        <div class="f"><label data-i18n="f_catatan"></label><textarea id="pCatatan" rows="2" maxlength="300"></textarea></div>
+        <div id="pErr"></div>
+        <button class="btn" type="submit" data-i18n="btn_pesan"></button>
+      </form>
+
+      <!-- Ringkasan biaya yang dihitung otomatis -->
+      <div>
+        <div class="sum" id="ringkasan"></div>
+        <div class="notice" id="aturanBox2"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===== HALAMAN 3: CEK PESANAN ===== -->
+  <section class="page" id="page-cek">
+    <h2 data-i18n="cek_title"></h2>
+    <div class="card" style="margin-bottom:16px">
+      <form class="row" onsubmit="cariPesanan(event)">
+        <div class="f" style="max-width:300px"><label data-i18n="f_kode"></label><input id="cekKode" placeholder="BBB-0001"></div>
+        <div class="f" style="flex:0"><button class="btn" data-i18n="btn_cari"></button></div>
+      </form>
+    </div>
+    <div id="cekHasil"></div>
+  </section>
+
+  <!-- ===== HALAMAN 4: ADMIN ===== -->
+  <section class="page" id="page-admin">
+    <!-- 4a. Form login -->
+    <div id="adminLogin" class="card" style="max-width:380px;margin:auto">
+      <h2 data-i18n="login_title"></h2>
+      <form onsubmit="login(event)">
+        <div class="f"><label data-i18n="f_user"></label><input id="lUser" autocomplete="username"></div>
+        <div class="f"><label data-i18n="f_pass"></label><input id="lPass" type="password" autocomplete="current-password"></div>
+        <div id="lErr"></div>
+        <button class="btn" style="width:100%" data-i18n="btn_login"></button>
+        <p class="muted" data-i18n="login_demo"></p>
+      </form>
+    </div>
+
+    <!-- 4b. Panel admin (muncul setelah login) -->
+    <div id="adminPanel" style="display:none">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px">
+        <h2 style="margin:0" data-i18n="admin_title"></h2>
+        <div class="row">
+          <button class="btn sec sm" onclick="resetData()" data-i18n="btn_reset"></button>
+          <button class="btn red sm" onclick="logout()" data-i18n="btn_logout"></button>
+        </div>
+      </div>
+      <div class="tabs">
+        <button data-tab="tPesanan" data-i18n="tab_pesanan"></button>
+        <button data-tab="tArmada" data-i18n="tab_armada"></button>
+        <button data-tab="tLaporan" data-i18n="tab_laporan"></button>
+      </div>
+
+      <!-- Tab Kelola Pesanan -->
+      <div id="tPesanan" class="tab card">
+        <div class="row">
+          <div class="f" style="max-width:220px"><label data-i18n="f_status"></label><select id="aFilterStatus" onchange="renderPesananAdmin()"></select></div>
+          <div class="f" style="max-width:280px"><label data-i18n="f_cari"></label><input id="aCari" oninput="renderPesananAdmin()" data-i18n-ph="ph_cari"></div>
+        </div>
+        <div class="tblwrap" id="tblPesanan"></div>
+      </div>
+
+      <!-- Tab Kelola Armada -->
+      <div id="tArmada" class="tab card">
+        <button class="btn" onclick="formMobil()" data-i18n="btn_tambah_mobil"></button>
+        <div id="formMobilBox"></div>
+        <div class="tblwrap" id="tblArmada" style="margin-top:12px"></div>
+      </div>
+
+      <!-- Tab Laporan -->
+      <div id="tLaporan" class="tab card">
+        <div class="row">
+          <div class="f" style="max-width:220px"><label data-i18n="f_bulan"></label><input type="month" id="aBulan" onchange="renderLaporan()"></div>
+          <div class="f" style="flex:0;white-space:nowrap"><button class="btn sec" onclick="document.getElementById('aBulan').value='';renderLaporan()" data-i18n="btn_semua_bulan"></button></div>
+          <div class="f" style="flex:0;white-space:nowrap"><button class="btn acc" onclick="cetakLaporan()" data-i18n="btn_cetak_lap"></button></div>
+        </div>
+        <div id="laporanIsi"></div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p data-i18n="footer_note"></p>
+  <p>© 2026 PT. Bersama Berwisata Bali — <span data-i18n="footer_demo"></span></p>
+</footer>
+
+<!-- Modal untuk struk / pesan -->
+<div class="modal" id="modal" onclick="if(event.target===this)tutupModal()">
+  <div class="box">
+    <div id="modalIsi"></div>
+    <div class="row" style="justify-content:flex-end;margin-top:14px">
+      <button class="btn acc" id="modalCetak" data-i18n="btn_cetak"></button>
+      <button class="btn sec" onclick="tutupModal()" data-i18n="btn_tutup"></button>
+    </div>
+  </div>
+</div>
+
+<!-- Area khusus cetak (struk / laporan) -->
+<div id="printArea"></div>
+
+<script>
+/* =========================================================
+   1. KONSTANTA HARGA & ATURAN BISNIS
+   ========================================================= */
+const KEY_DB = 'bbb_rental_db_v1';      // kunci localStorage untuk data
+const KEY_LANG = 'bbb_rental_lang';     // kunci localStorage untuk bahasa
+const HARGA_OT = 100000;                // overtime per jam (Charter)
+const HARGA_TRANSFER = 275000;          // Airport & Hotel Transfer (semua mobil)
+const HARGA_TOUR = 300000;              // Day Tours per orang
+const LAYANAN = ['charter_full','charter_half','airport','hotel','tour'];
+const STATUS = ['Menunggu','Dikonfirmasi','Selesai','Dibatalkan'];
+const STATUS_AKTIF = ['Menunggu','Dikonfirmasi'];   // status yang membuat mobil "terpakai"
+// Alur status yang diizinkan admin
+const ALUR_STATUS = {
+  Menunggu: ['Dikonfirmasi','Dibatalkan'],
+  Dikonfirmasi: ['Selesai','Dibatalkan'],
+  Selesai: [], Dibatalkan: []
+};
+
+/* =========================================================
+   2. KAMUS DUA BAHASA (ID / EN)
+   ========================================================= */
+const T = {
+id:{
+  tagline:'Sewa mobil + sopir profesional di Bali',
+  nav_katalog:'Beranda', nav_pesan:'Pesan', nav_cek:'Cek Pesanan', nav_admin:'Admin',
+  hero_title:'Jelajahi Bali dengan Nyaman & Aman',
+  hero_sub:'Semua kendaraan disewakan dengan sopir profesional dan sudah termasuk BBM (tidak ada lepas kunci).',
+  cek_tanggal:'Cek ketersediaan tanggal', kat_info:'Mobil yang sudah dipesan (Menunggu/Dikonfirmasi) pada tanggal tersebut ditandai "Tidak tersedia".',
+  tersedia:'Tersedia', tidak_tersedia:'Tidak tersedia', penumpang:'penumpang', bagasi:'bagasi',
+  full_day:'Full Day (12 jam)', half_day:'Half Day (6 jam)', btn_pesan_ini:'Pesan mobil ini',
+  layanan_lain:'Layanan Harga Tetap (semua mobil)', per_orang:'per orang', per_mobil:'per perjalanan',
+  svc_charter_full:'Charter Full Day', svc_charter_half:'Charter Half Day', svc_airport:'Bali Airport Transfer',
+  svc_hotel:'Bali Hotel Transfer', svc_tour:'Bali Day Tours',
+  dsc_airport:'Penjemputan dari Bandara Ngurah Rai (DPS) ke hotel/villa.',
+  dsc_hotel:'Antar dari hotel ke hotel di Bali.',
+  dsc_tour:'Ubud, pura, air terjun, Nusa Penida.',
+  aturan:'<b>Ketentuan:</b><ul><li>Overtime Rp100.000/jam (berlaku untuk Charter).</li><li>Harga berlaku untuk penjemputan Zona 1 (Jimbaran, Kuta, Seminyak, Nusa Dua); di luar zona harga dikonfirmasi admin.</li><li>Full Day sudah termasuk BBM, tol, parkir tempat wisata, air mineral, dan antar-jemput hotel/villa; tidak termasuk tiket masuk objek wisata.</li><li>Pembatalan: gratis hingga 7 hari sebelum penjemputan, refund 50% hingga 24 jam sebelumnya, tidak ada refund dalam 24 jam terakhir.</li></ul>',
+  pesan_title:'Form Pemesanan', f_nama:'Nama lengkap', f_wa:'Nomor WhatsApp', f_layanan:'Layanan', f_mobil:'Mobil',
+  f_tanggal:'Tanggal jemput', f_jam:'Jam jemput', f_zona:'Lokasi jemput', f_alamat:'Detail lokasi (hotel/alamat)',
+  ph_alamat:'mis. Hotel di Kuta', f_pax:'Jumlah penumpang', f_ot:'Jam overtime (khusus Charter)', f_catatan:'Catatan',
+  zona1:'Zona 1 (Jimbaran, Kuta, Seminyak, Nusa Dua)', zona_luar:'Luar Zona 1 (dikonfirmasi admin)',
+  btn_pesan:'Pesan Sekarang', pilih_mobil:'— pilih mobil —', kursi:'kursi',
+  ringkasan:'Ringkasan Biaya', total:'Total', jam:'jam', orang:'orang',
+  isi_dulu:'Pilih layanan, mobil, dan tanggal untuk melihat total biaya.',
+  catatan_luar:'Lokasi di luar Zona 1: biaya tambahan akan dikonfirmasi admin melalui WhatsApp.',
+  e_nama:'Nama wajib diisi (min. 3 huruf).', e_wa:'Nomor WhatsApp tidak valid (contoh: 08123456789 atau +628123456789).',
+  e_mobil:'Pilih mobil.', e_tanggal:'Tanggal jemput wajib diisi dan tidak boleh sebelum hari ini.', e_jam:'Jam jemput wajib diisi.',
+  e_pax:'Jumlah penumpang minimal 1.', e_kapasitas:'Jumlah penumpang ({n}) melebihi kapasitas {mobil} ({k} penumpang).',
+  e_bentrok:'{mobil} sudah dipesan pada tanggal tersebut. Pilih mobil atau tanggal lain.', e_ot:'Jam overtime 0–12.',
+  e_judul:'Periksa kembali isian berikut:',
+  sukses:'Pesanan berhasil dibuat! Simpan kode booking Anda:',
+  cek_title:'Cek Pesanan', f_kode:'Kode booking', btn_cari:'Cari', tidak_ketemu:'Pesanan dengan kode "{k}" tidak ditemukan.',
+  refund_info:'Estimasi refund jika dibatalkan sekarang', hubungi:'Untuk pembatalan/perubahan, hubungi admin via WhatsApp dengan menyebutkan kode booking.',
+  login_title:'Login Admin', f_user:'Username', f_pass:'Password', btn_login:'Masuk', login_demo:'Akun demo: admin / admin123',
+  e_login:'Username atau password salah.', admin_title:'Panel Admin', btn_logout:'Keluar', btn_reset:'Reset data contoh',
+  konfirm_reset:'Semua data akan dikembalikan ke data contoh. Lanjutkan?', reset_ok:'Data contoh berhasil dipulihkan.',
+  tab_pesanan:'Kelola Pesanan', tab_armada:'Kelola Armada', tab_laporan:'Laporan',
+  f_status:'Status', semua:'Semua', f_cari:'Cari', ph_cari:'kode / nama / mobil',
+  th_kode:'Kode', th_pelanggan:'Pelanggan', th_layanan:'Layanan', th_mobil:'Mobil', th_jadwal:'Jadwal', th_total:'Total',
+  th_status:'Status', th_aksi:'Aksi', th_tipe:'Tipe', th_kap:'Kapasitas', th_jumlah:'Jumlah', th_pendapatan:'Pendapatan',
+  ubah_ke:'Ubah ke…', btn_struk:'Struk', btn_hapus:'Hapus', btn_edit:'Edit', kosong:'Belum ada data.',
+  konfirm_hapus_pesanan:'Hapus pesanan {k}?', konfirm_hapus_mobil:'Hapus mobil {m}?',
+  mobil_dipakai:'Mobil ini masih memiliki pesanan aktif. Tetap hapus?',
+  btn_tambah_mobil:'+ Tambah Mobil', form_mobil_baru:'Tambah Mobil', form_mobil_edit:'Edit Mobil',
+  f_nama_mobil:'Nama mobil', f_tipe_id:'Tipe (Indonesia)', f_tipe_en:'Tipe (English)', f_kap:'Kapasitas penumpang',
+  f_bagasi:'Bagasi', f_full:'Harga Full Day (Rp)', f_half:'Harga Half Day (Rp)', btn_simpan:'Simpan', btn_batal:'Batal',
+  e_mobil_form:'Lengkapi semua isian mobil dengan benar (harga & kapasitas > 0).',
+  f_bulan:'Filter bulan (tanggal jemput)', btn_semua_bulan:'Semua bulan', btn_cetak_lap:'🖨 Cetak Laporan',
+  lap_judul:'Laporan Pesanan', lap_periode:'Periode', semua_periode:'Semua periode', total_pesanan:'Total pesanan',
+  total_pendapatan:'Total pendapatan', pendapatan_ket:'Pendapatan dihitung dari pesanan berstatus Dikonfirmasi + Selesai.',
+  per_status:'Jumlah pesanan per status', per_layanan:'Pendapatan per layanan', daftar_pesanan:'Daftar pesanan',
+  st_Menunggu:'Menunggu', st_Dikonfirmasi:'Dikonfirmasi', st_Selesai:'Selesai', st_Dibatalkan:'Dibatalkan',
+  btn_cetak:'🖨 Cetak Struk', btn_tutup:'Tutup',
+  struk:'STRUK PEMESANAN', tgl_pesan:'Tgl. pesan', pelanggan:'Pelanggan', jadwal:'Jadwal jemput', lokasi:'Lokasi',
+  rincian:'Rincian', terima_kasih:'Terima kasih telah memesan!', kebijakan:'Pembatalan: gratis ≥7 hari, refund 50% ≥24 jam, tanpa refund <24 jam.',
+  footer_note:'Catatan: Aplikasi ini dibuat untuk tugas kuliah (Sistem Informasi). Harga mengacu pada situs referensi cheapbalitransport.com dan bukan penawaran resmi.',
+  footer_demo:'data disimpan di browser (localStorage)'
+},
+en:{
+  tagline:'Car rental with professional driver in Bali',
+  nav_katalog:'Home', nav_pesan:'Book', nav_cek:'Check Booking', nav_admin:'Admin',
+  hero_title:'Explore Bali Comfortably & Safely',
+  hero_sub:'All vehicles come with a professional driver and include fuel (no self-drive).',
+  cek_tanggal:'Check availability date', kat_info:'Cars already booked (Pending/Confirmed) on that date are marked "Not available".',
+  tersedia:'Available', tidak_tersedia:'Not available', penumpang:'passengers', bagasi:'luggage',
+  full_day:'Full Day (12 hrs)', half_day:'Half Day (6 hrs)', btn_pesan_ini:'Book this car',
+  layanan_lain:'Fixed-Price Services (all cars)', per_orang:'per person', per_mobil:'per trip',
+  svc_charter_full:'Charter Full Day', svc_charter_half:'Charter Half Day', svc_airport:'Bali Airport Transfer',
+  svc_hotel:'Bali Hotel Transfer', svc_tour:'Bali Day Tours',
+  dsc_airport:'Pick-up from Ngurah Rai Airport (DPS) to your hotel/villa.',
+  dsc_hotel:'Hotel-to-hotel transfer within Bali.',
+  dsc_tour:'Ubud, temples, waterfalls, Nusa Penida.',
+  aturan:'<b>Terms:</b><ul><li>Overtime Rp100.000/hour (Charter only).</li><li>Prices apply to Zone 1 pick-up (Jimbaran, Kuta, Seminyak, Nusa Dua); outside the zone, price is confirmed by admin.</li><li>Full Day includes fuel, tolls, attraction parking, mineral water, and hotel/villa pick-up & drop-off; attraction entrance tickets not included.</li><li>Cancellation: free up to 7 days before pick-up, 50% refund up to 24 hours before, no refund within the last 24 hours.</li></ul>',
+  pesan_title:'Booking Form', f_nama:'Full name', f_wa:'WhatsApp number', f_layanan:'Service', f_mobil:'Car',
+  f_tanggal:'Pick-up date', f_jam:'Pick-up time', f_zona:'Pick-up location', f_alamat:'Location details (hotel/address)',
+  ph_alamat:'e.g. Hotel in Kuta', f_pax:'Number of passengers', f_ot:'Overtime hours (Charter only)', f_catatan:'Notes',
+  zona1:'Zone 1 (Jimbaran, Kuta, Seminyak, Nusa Dua)', zona_luar:'Outside Zone 1 (confirmed by admin)',
+  btn_pesan:'Book Now', pilih_mobil:'— select a car —', kursi:'seats',
+  ringkasan:'Cost Summary', total:'Total', jam:'hrs', orang:'persons',
+  isi_dulu:'Choose a service, car and date to see the total cost.',
+  catatan_luar:'Outside Zone 1: any extra charge will be confirmed by admin via WhatsApp.',
+  e_nama:'Name is required (min. 3 letters).', e_wa:'Invalid WhatsApp number (e.g. 08123456789 or +628123456789).',
+  e_mobil:'Please select a car.', e_tanggal:'Pick-up date is required and cannot be in the past.', e_jam:'Pick-up time is required.',
+  e_pax:'Passengers must be at least 1.', e_kapasitas:'Passengers ({n}) exceed the capacity of {mobil} ({k} passengers).',
+  e_bentrok:'{mobil} is already booked on that date. Choose another car or date.', e_ot:'Overtime must be 0–12 hours.',
+  e_judul:'Please check the following:',
+  sukses:'Booking created successfully! Keep your booking code:',
+  cek_title:'Check Booking', f_kode:'Booking code', btn_cari:'Search', tidak_ketemu:'Booking with code "{k}" was not found.',
+  refund_info:'Estimated refund if cancelled now', hubungi:'For cancellation/changes, contact admin via WhatsApp and mention your booking code.',
+  login_title:'Admin Login', f_user:'Username', f_pass:'Password', btn_login:'Sign in', login_demo:'Demo account: admin / admin123',
+  e_login:'Wrong username or password.', admin_title:'Admin Panel', btn_logout:'Log out', btn_reset:'Reset sample data',
+  konfirm_reset:'All data will be restored to sample data. Continue?', reset_ok:'Sample data restored.',
+  tab_pesanan:'Manage Bookings', tab_armada:'Manage Fleet', tab_laporan:'Reports',
+  f_status:'Status', semua:'All', f_cari:'Search', ph_cari:'code / name / car',
+  th_kode:'Code', th_pelanggan:'Customer', th_layanan:'Service', th_mobil:'Car', th_jadwal:'Schedule', th_total:'Total',
+  th_status:'Status', th_aksi:'Actions', th_tipe:'Type', th_kap:'Capacity', th_jumlah:'Count', th_pendapatan:'Revenue',
+  ubah_ke:'Change to…', btn_struk:'Receipt', btn_hapus:'Delete', btn_edit:'Edit', kosong:'No data yet.',
+  konfirm_hapus_pesanan:'Delete booking {k}?', konfirm_hapus_mobil:'Delete car {m}?',
+  mobil_dipakai:'This car still has active bookings. Delete anyway?',
+  btn_tambah_mobil:'+ Add Car', form_mobil_baru:'Add Car', form_mobil_edit:'Edit Car',
+  f_nama_mobil:'Car name', f_tipe_id:'Type (Indonesian)', f_tipe_en:'Type (English)', f_kap:'Passenger capacity',
+  f_bagasi:'Luggage', f_full:'Full Day price (Rp)', f_half:'Half Day price (Rp)', btn_simpan:'Save', btn_batal:'Cancel',
+  e_mobil_form:'Please fill in all car fields correctly (price & capacity > 0).',
+  f_bulan:'Month filter (pick-up date)', btn_semua_bulan:'All months', btn_cetak_lap:'🖨 Print Report',
+  lap_judul:'Booking Report', lap_periode:'Period', semua_periode:'All periods', total_pesanan:'Total bookings',
+  total_pendapatan:'Total revenue', pendapatan_ket:'Revenue is counted from Confirmed + Completed bookings.',
+  per_status:'Bookings per status', per_layanan:'Revenue per service', daftar_pesanan:'Booking list',
+  st_Menunggu:'Pending', st_Dikonfirmasi:'Confirmed', st_Selesai:'Completed', st_Dibatalkan:'Cancelled',
+  btn_cetak:'🖨 Print Receipt', btn_tutup:'Close',
+  struk:'BOOKING RECEIPT', tgl_pesan:'Booked on', pelanggan:'Customer', jadwal:'Pick-up', lokasi:'Location',
+  rincian:'Details', terima_kasih:'Thank you for your booking!', kebijakan:'Cancellation: free ≥7 days, 50% refund ≥24 hrs, no refund <24 hrs.',
+  footer_note:'Note: This app was built for a university assignment (Information Systems). Prices refer to the reference site cheapbalitransport.com and are not an official offer.',
+  footer_demo:'data stored in your browser (localStorage)'
+}};
+
+let lang = localStorage.getItem(KEY_LANG) || 'id';
+// Ambil teks sesuai bahasa aktif, dengan penggantian {param}
+function t(k, p = {}) {
+  let s = (T[lang][k] ?? T.id[k] ?? k);
+  for (const x in p) s = s.replaceAll('{' + x + '}', p[x]);
+  return s;
+}
+
+/* =========================================================
+   3. FUNGSI BANTU (format Rupiah, tanggal, escape HTML)
+   ========================================================= */
+// Format angka ke Rupiah: 1300000 -> "Rp1.300.000"
+function rp(n) { return 'Rp' + String(Math.round(n || 0)).replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+const BULAN = {
+  id:['Januari','Februari','Maret','April','Mei','Juni','Juli','Agustus','September','Oktober','November','Desember'],
+  en:['January','February','March','April','May','June','July','August','September','October','November','December']
+};
+// "2026-12-20" -> "20 Desember 2026"
+function tgl(s) {
+  if (!s) return '-';
+  const [y, m, d] = s.split('-').map(Number);
+  return lang === 'id' ? `${d} ${BULAN.id[m-1]} ${y}` : `${BULAN.en[m-1]} ${d}, ${y}`;
+}
+// Tanggal hari ini format YYYY-MM-DD (waktu lokal)
+function hariIni() { const d = new Date(); d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); return d.toISOString().slice(0, 10); }
+// Mencegah teks input pengguna dijalankan sebagai HTML
+function esc(s) { return String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+const $ = id => document.getElementById(id);
+
+/* =========================================================
+   4. DATA & LOCALSTORAGE
+   ========================================================= */
+// Data contoh awal (armada sesuai referensi + beberapa pesanan)
+function dataContoh() {
+  return {
+    counter: 4,
+    mobil: [
+      {id:1, nama:'Toyota Innova Reborn', tipe_id:'MPV Keluarga', tipe_en:'Family MPV', kapasitas:7, bagasi:'4', full:950000, half:600000, ico:'🚙'},
+      {id:2, nama:'Toyota Hiace Commuter', tipe_id:'Grup Van', tipe_en:'Group Van', kapasitas:14, bagasi:'6–8', full:1300000, half:800000, ico:'🚐'},
+      {id:3, nama:'Toyota Hiace Premio', tipe_id:'VIP Grup Van', tipe_en:'VIP Group Van', kapasitas:14, bagasi:'6–8', full:1550000, half:800000, ico:'🚐'},
+      {id:4, nama:'Toyota Alphard', tipe_id:'MPV VIP', tipe_en:'VIP MPV', kapasitas:5, bagasi:'4', full:2400000, half:1800000, ico:'🚘'}
+    ],
+    pesanan: [
+      // Contoh dari soal: Charter Full Day Hiace Commuter, 10 penumpang, overtime 2 jam
+      {kode:'BBB-0001', nama:'Budi Santoso', wa:'081234567890', layanan:'charter_full', mobilId:2, mobilNama:'Toyota Hiace Commuter',
+       tanggal:'2026-12-20', jam:'08:00', zona:'zona1', alamat:'Kuta', pax:10, ot:2, catatan:'',
+       items:[{k:'charter_full', unit:1300000, qty:1},{k:'ot', unit:100000, qty:2}], total:1500000, status:'Menunggu', dibuat:'2026-12-01T09:15:00'},
+      // Contoh Day Tours 4 orang
+      {kode:'BBB-0002', nama:'Sarah Johnson', wa:'+6281299887766', layanan:'tour', mobilId:1, mobilNama:'Toyota Innova Reborn',
+       tanggal:'2026-12-10', jam:'07:30', zona:'zona1', alamat:'Seminyak', pax:4, ot:0, catatan:'Ubud & Tegallalang',
+       items:[{k:'tour', unit:300000, qty:4}], total:1200000, status:'Dikonfirmasi', dibuat:'2026-11-28T14:02:00'},
+      {kode:'BBB-0003', nama:'Wayan Sudarma', wa:'085737001122', layanan:'airport', mobilId:4, mobilNama:'Toyota Alphard',
+       tanggal:'2026-11-25', jam:'14:00', zona:'zona1', alamat:'Nusa Dua', pax:3, ot:0, catatan:'Penerbangan GA 402',
+       items:[{k:'airport', unit:275000, qty:1}], total:275000, status:'Selesai', dibuat:'2026-11-20T10:00:00'},
+      {kode:'BBB-0004', nama:'Kenji Tanaka', wa:'081311223344', layanan:'charter_half', mobilId:3, mobilNama:'Toyota Hiace Premio',
+       tanggal:'2026-12-15', jam:'09:00', zona:'luar', alamat:'Canggu', pax:8, ot:0, catatan:'',
+       items:[{k:'charter_half', unit:800000, qty:1}], total:800000, status:'Dibatalkan', dibuat:'2026-11-30T16:40:00'}
+    ]
+  };
+}
+function muatData() {
+  try { DB = JSON.parse(localStorage.getItem(KEY_DB)); } catch (e) { DB = null; }
+  if (!DB || !Array.isArray(DB.mobil)) { DB = dataContoh(); simpan(); }
+}
+function simpan() { localStorage.setItem(KEY_DB, JSON.stringify(DB)); }
+let DB; muatData();
+
+const cariMobil = id => DB.mobil.find(m => m.id === Number(id));
+const tipe = m => lang === 'id' ? m.tipe_id : m.tipe_en;
+
+/* =========================================================
+   5. LOGIKA BISNIS: ketersediaan & hitung biaya
+   ========================================================= */
+// Cek apakah mobil sudah dipesan (Menunggu/Dikonfirmasi) pada tanggal tertentu
+function mobilTerpakai(mobilId, tanggal, kecualiKode = '') {
+  return DB.pesanan.some(p => p.mobilId === Number(mobilId) && p.tanggal === tanggal
+    && STATUS_AKTIF.includes(p.status) && p.kode !== kecualiKode);
+}
+const isCharter = l => l === 'charter_full' || l === 'charter_half';
+
+// Hitung rincian biaya. Mengembalikan {items, total}
+function hitungBiaya(layanan, mobil, pax, ot) {
+  const items = [];
+  if (!mobil) return {items, total:0};
+  if (layanan === 'charter_full') items.push({k:'charter_full', unit:mobil.full, qty:1});
+  if (layanan === 'charter_half') items.push({k:'charter_half', unit:mobil.half, qty:1});
+  if (isCharter(layanan) && ot > 0) items.push({k:'ot', unit:HARGA_OT, qty:ot});
+  if (layanan === 'airport') items.push({k:'airport', unit:HARGA_TRANSFER, qty:1});
+  if (layanan === 'hotel') items.push({k:'hotel', unit:HARGA_TRANSFER, qty:1});
+  if (layanan === 'tour') items.push({k:'tour', unit:HARGA_TOUR, qty:Math.max(1, pax)});
+  const total = items.reduce((s, i) => s + i.unit * i.qty, 0);
+  return {items, total};
+}
+// Label baris rincian, mis. "Overtime 2 jam × Rp100.000"
+function labelItem(i, mobilNama) {
+  if (i.k === 'ot') return `Overtime ${i.qty} ${t('jam')} × ${rp(i.unit)}`;
+  if (i.k === 'tour') return `${t('svc_tour')} ${i.qty} ${t('orang')} × ${rp(i.unit)}`;
+  return `${t('svc_' + i.k)} — ${esc(mobilNama)}`;
+}
+function tabelRincian(items, mobilNama, total) {
+  return `<table>${items.map(i => `<tr><td>${labelItem(i, mobilNama)}</td><td>${rp(i.unit * i.qty)}</td></tr>`).join('')}
+    <tr class="tot"><td>${t('total')}</td><td>${rp(total)}</td></tr></table>`;
+}
+// Estimasi refund sesuai kebijakan pembatalan
+function persenRefund(p) {
+  const jamLagi = (new Date(`${p.tanggal}T${p.jam || '00:00'}`) - new Date()) / 36e5;
+  if (jamLagi >= 24 * 7) return 100;
+  if (jamLagi >= 24) return 50;
+  return 0;
+}
+const badgeStatus = s => `<span class="badge st-${s}">${t('st_' + s)}</span>`;
+
+/* =========================================================
+   6. NAVIGASI HALAMAN & GANTI BAHASA
+   ========================================================= */
+function buka(page) {
+  document.querySelectorAll('section.page').forEach(s => s.classList.toggle('show', s.id === 'page-' + page));
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('active', b.dataset.page === page));
+  if (page === 'admin') renderAdmin();
+  window.scrollTo(0, 0);
+}
+document.querySelectorAll('nav button').forEach(b => b.onclick = () => buka(b.dataset.page));
+
+function gantiBahasa() {
+  lang = lang === 'id' ? 'en' : 'id';
+  localStorage.setItem(KEY_LANG, lang);
+  terapkanBahasa();
+}
+// Terapkan bahasa ke semua elemen bertanda data-i18n lalu render ulang konten dinamis
+function terapkanBahasa() {
+  document.documentElement.lang = lang;
+  $('btnLang').textContent = lang === 'id' ? 'EN' : 'ID';
+  document.querySelectorAll('[data-i18n]').forEach(el => el.textContent = t(el.dataset.i18n));
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => el.placeholder = t(el.dataset.i18nPh));
+  $('aturanBox').innerHTML = $('aturanBox2').innerHTML = t('aturan');
+  isiOpsiStatis();
+  renderKatalog(); isiOpsiMobil(); hitungLive();
+  if ($('page-admin').classList.contains('show')) renderAdmin();
+  if ($('cekHasil').innerHTML) cariPesanan();
+}
+
+/* =========================================================
+   7. HALAMAN KATALOG
+   ========================================================= */
+function renderKatalog() {
+  const tanggal = $('katTanggal').value;
+  $('katalogList').innerHTML = DB.mobil.map(m => {
+    const na = tanggal && mobilTerpakai(m.id, tanggal);
+    return `<div class="card car ${na ? 'na' : ''}">
+      <div class="row" style="justify-content:space-between;align-items:center">
+        <span class="ico">${m.ico || '🚗'}</span>
+        ${tanggal ? `<span class="badge ${na ? 'b-no' : 'b-ok'}">${t(na ? 'tidak_tersedia' : 'tersedia')}</span>` : ''}
+      </div>
+      <h3>${esc(m.nama)}</h3>
+      <div class="muted">${esc(tipe(m))} · ${m.kapasitas} ${t('penumpang')} · ${esc(m.bagasi)} ${t('bagasi')}</div>
+      <div class="price"><div><small>${t('full_day')}</small><b>${rp(m.full)}</b></div><div><small>${t('half_day')}</small><b>${rp(m.half)}</b></div></div>
+      <button class="btn" style="width:100%" ${na ? 'disabled' : ''} onclick="pesanMobil(${m.id})">${t('btn_pesan_ini')}</button>
+    </div>`;
+  }).join('') || `<p class="muted">${t('kosong')}</p>`;
+
+  // Kartu layanan dengan harga sama untuk semua mobil
+  const svc = [['airport', HARGA_TRANSFER, 'per_mobil', '✈️'], ['hotel', HARGA_TRANSFER, 'per_mobil', '🏨'], ['tour', HARGA_TOUR, 'per_orang', '🛕']];
+  $('layananList').innerHTML = svc.map(([k, h, sat, ico]) => `<div class="card">
+      <div class="ico" style="font-size:2rem">${ico}</div><h3>${t('svc_' + k)}</h3>
+      <p class="muted">${t('dsc_' + k)}</p><p><b style="color:var(--pri);font-size:1.1rem">${rp(h)}</b> <span class="muted">${t(sat)}</span></p>
+      <button class="btn sec" onclick="pesanLayanan('${k}')">${t('btn_pesan')}</button></div>`).join('');
+}
+// Dari katalog: buka form dengan mobil & tanggal terisi
+function pesanMobil(id) {
+  buka('pesan');
+  if ($('katTanggal').value) $('pTanggal').value = $('katTanggal').value;
+  if (!isCharter($('pLayanan').value)) $('pLayanan').value = 'charter_full';
+  aturForm(); $('pMobil').value = id; hitungLive();
+}
+function pesanLayanan(k) { buka('pesan'); $('pLayanan').value = k; aturForm(); }
+
+/* =========================================================
+   8. FORM PEMESANAN + HITUNG OTOMATIS + VALIDASI
+   ========================================================= */
+// Isi pilihan dropdown yang teksnya bergantung bahasa
+function isiOpsiStatis() {
+  const l = $('pLayanan').value || 'charter_full', z = $('pZona').value || 'zona1';
+  $('pLayanan').innerHTML = LAYANAN.map(k => `<option value="${k}">${t('svc_' + k)}</option>`).join('');
+  $('pZona').innerHTML = `<option value="zona1">${t('zona1')}</option><option value="luar">${t('zona_luar')}</option>`;
+  $('pLayanan').value = l; $('pZona').value = z;
+  const fs = $('aFilterStatus').value;
+  $('aFilterStatus').innerHTML = `<option value="">${t('semua')}</option>` + STATUS.map(s => `<option value="${s}">${t('st_' + s)}</option>`).join('');
+  $('aFilterStatus').value = fs;
+}
+// Dropdown mobil: tampilkan kapasitas & tandai yang tidak tersedia di tanggal terpilih
+function isiOpsiMobil() {
+  const sel = $('pMobil'), lama = sel.value, tanggal = $('pTanggal').value;
+  sel.innerHTML = `<option value="">${t('pilih_mobil')}</option>` + DB.mobil.map(m => {
+    const na = tanggal && mobilTerpakai(m.id, tanggal);
+    return `<option value="${m.id}" ${na ? 'disabled' : ''}>${esc(m.nama)} (${m.kapasitas} ${t('kursi')})${na ? ' — ' + t('tidak_tersedia') : ''}</option>`;
+  }).join('');
+  if (lama && !(tanggal && mobilTerpakai(lama, tanggal))) sel.value = lama;
+}
+// Overtime hanya aktif untuk Charter
+function aturForm() {
+  const ch = isCharter($('pLayanan').value);
+  $('pOt').disabled = !ch; if (!ch) $('pOt').value = 0;
+  hitungLive();
+}
+// Ambil nilai form sebagai objek
+function bacaForm() {
+  return {
+    nama: $('pNama').value.trim(), wa: $('pWa').value.replace(/[\s-]/g, ''), layanan: $('pLayanan').value,
+    mobilId: Number($('pMobil').value) || 0, tanggal: $('pTanggal').value, jam: $('pJam').value,
+    zona: $('pZona').value, alamat: $('pAlamat').value.trim(), pax: parseInt($('pPax').value) || 0,
+    ot: isCharter($('pLayanan').value) ? (parseInt($('pOt').value) || 0) : 0, catatan: $('pCatatan').value.trim()
+  };
+}
+// Validasi: data wajib, format WA, kapasitas, bentrok jadwal
+function validasi(f, lengkap) {
+  const e = [], m = cariMobil(f.mobilId);
+  if (lengkap) {
+    if (f.nama.length < 3) e.push(t('e_nama'));
+    if (!/^(\+62|62|0)8\d{7,12}$/.test(f.wa)) e.push(t('e_wa'));
+    if (!m) e.push(t('e_mobil'));
+    if (!f.tanggal || f.tanggal < hariIni()) e.push(t('e_tanggal'));
+    if (!f.jam) e.push(t('e_jam'));
+    if (f.pax < 1) e.push(t('e_pax'));
+    if (f.ot < 0 || f.ot > 12) e.push(t('e_ot'));
+  }
+  if (m && f.pax > m.kapasitas) e.push(t('e_kapasitas', {n:f.pax, mobil:esc(m.nama), k:m.kapasitas}));
+  if (m && f.tanggal && mobilTerpakai(m.id, f.tanggal)) e.push(t('e_bentrok', {mobil:esc(m.nama)}));
+  return e;
+}
+const kotakError = e => e.length ? `<div class="alert err"><b>${t('e_judul')}</b><ul>${e.map(x => `<li>${x}</li>`).join('')}</ul></div>` : '';
+
+// Hitung total secara langsung setiap kali isian berubah
+function hitungLive() {
+  const f = bacaForm(), m = cariMobil(f.mobilId);
+  let html = `<h3>${t('ringkasan')}</h3>`;
+  if (!m) html += `<p class="muted">${t('isi_dulu')}</p>`;
+  else {
+    const b = hitungBiaya(f.layanan, m, f.pax, f.ot);
+    html += `<p class="muted">${t('svc_' + f.layanan)} · ${esc(m.nama)}${f.tanggal ? ' · ' + tgl(f.tanggal) : ''}</p>` + tabelRincian(b.items, m.nama, b.total);
+    if (f.zona === 'luar') html += `<p class="muted">⚠️ ${t('catatan_luar')}</p>`;
+  }
+  $('ringkasan').innerHTML = html;
+  $('pErr').innerHTML = kotakError(validasi(f, false));   // peringatan langsung kapasitas & bentrok
+}
+// Simpan pesanan baru
+function kirimPesanan(ev) {
+  ev.preventDefault();
+  const f = bacaForm(), err = validasi(f, true);
+  if (err.length) { $('pErr').innerHTML = kotakError(err); $('pErr').scrollIntoView({behavior:'smooth', block:'center'}); return; }
+  const m = cariMobil(f.mobilId), b = hitungBiaya(f.layanan, m, f.pax, f.ot);
+  DB.counter++;
+  const p = {kode:'BBB-' + String(DB.counter).padStart(4, '0'), ...f, mobilNama:m.nama,
+             items:b.items, total:b.total, status:'Menunggu', dibuat:new Date().toISOString()};
+  DB.pesanan.push(p); simpan();
+  $('formPesan').reset(); $('pJam').value = '08:00'; $('pPax').value = 1; $('pOt').value = 0;
+  $('pTanggal').value = hariIni(); aturForm(); isiOpsiMobil(); renderKatalog(); hitungLive();
+  tampilStruk(p, `<div class="alert ok">✅ ${t('sukses')} <b style="font-size:1.15rem">${p.kode}</b></div>`);
+}
+
+/* =========================================================
+   9. STRUK, MODAL & CETAK
+   ========================================================= */
+function strukHTML(p) {
+  const lokasi = (p.zona === 'zona1' ? 'Zona 1' : t('zona_luar')) + (p.alamat ? ' — ' + esc(p.alamat) : '');
+  return `<div class="struk">
+    <h3>PT. BERSAMA BERWISATA BALI</h3><div class="c">${t('struk')}</div><hr>
+    <table>
+      <tr><td>${t('th_kode')}</td><td><b>${p.kode}</b></td></tr>
+      <tr><td>${t('tgl_pesan')}</td><td>${tgl(p.dibuat.slice(0, 10))}</td></tr>
+      <tr><td>${t('pelanggan')}</td><td>${esc(p.nama)}</td></tr>
+      <tr><td>WhatsApp</td><td>${esc(p.wa)}</td></tr>
+      <tr><td>${t('f_layanan')}</td><td>${t('svc_' + p.layanan)}</td></tr>
+      <tr><td>${t('f_mobil')}</td><td>${esc(p.mobilNama)}</td></tr>
+      <tr><td>${t('jadwal')}</td><td>${tgl(p.tanggal)}, ${p.jam}</td></tr>
+      <tr><td>${t('lokasi')}</td><td>${lokasi}</td></tr>
+      <tr><td>${t('f_pax')}</td><td>${p.pax}</td></tr>
+      ${p.catatan ? `<tr><td>${t('f_catatan')}</td><td>${esc(p.catatan)}</td></tr>` : ''}
+      <tr><td>${t('th_status')}</td><td>${t('st_' + p.status)}</td></tr>
+    </table><hr><b>${t('rincian')}</b>
+    ${tabelRincian(p.items, p.mobilNama, p.total).replace('class="tot"', 'style="font-weight:bold"')}
+    ${p.zona === 'luar' ? `<p>* ${t('catatan_luar')}</p>` : ''}
+    <hr><div class="c" style="font-size:.8rem">${t('kebijakan')}<br>${t('terima_kasih')}</div></div>`;
+}
+function tampilStruk(p, atas = '') {
+  $('modalIsi').innerHTML = atas + strukHTML(p);
+  $('modalCetak').style.display = '';
+  $('modalCetak').onclick = () => cetak(strukHTML(p));
+  $('modal').classList.add('show');
+}
+function tutupModal() { $('modal').classList.remove('show'); }
+// Cetak: isi #printArea lalu panggil dialog cetak browser
+function cetak(html) { $('printArea').innerHTML = html; window.print(); }
+const strukKode = k => tampilStruk(DB.pesanan.find(p => p.kode === k));
+
+/* =========================================================
+   10. CEK PESANAN (pelanggan)
+   ========================================================= */
+function cariPesanan(ev) {
+  if (ev) ev.preventDefault();
+  const k = $('cekKode').value.trim().toUpperCase();
+  if (!k) { $('cekHasil').innerHTML = ''; return; }
+  const p = DB.pesanan.find(x => x.kode === k);
+  if (!p) { $('cekHasil').innerHTML = `<div class="alert err">${t('tidak_ketemu', {k:esc(k)})}</div>`; return; }
+  const refund = STATUS_AKTIF.includes(p.status)
+    ? `<p>${t('refund_info')}: <b>${persenRefund(p)}%</b> (${rp(p.total * persenRefund(p) / 100)})</p>` : '';
+  $('cekHasil').innerHTML = `<div class="two"><div>${strukHTML(p)}</div><div class="card">
+     <p>${t('th_status')}: ${badgeStatus(p.status)}</p>${refund}<p class="muted">${t('hubungi')}</p>
+     <button class="btn acc" onclick="cetak(strukHTML(DB.pesanan.find(x=>x.kode==='${p.kode}')))">${t('btn_cetak')}</button></div></div>`;
+}
+
+/* =========================================================
+   11. ADMIN: LOGIN
+   ========================================================= */
+const isLogin = () => sessionStorage.getItem('bbb_admin') === '1';
+function login(ev) {
+  ev.preventDefault();
+  if ($('lUser').value.trim() === 'admin' && $('lPass').value === 'admin123') {   // login demo
+    sessionStorage.setItem('bbb_admin', '1'); $('lPass').value = ''; $('lErr').innerHTML = ''; renderAdmin();
+  } else $('lErr').innerHTML = `<div class="alert err">${t('e_login')}</div>`;
+}
+function logout() { sessionStorage.removeItem('bbb_admin'); renderAdmin(); }
+let tabAktif = 'tPesanan';
+document.querySelectorAll('.tabs button').forEach(b => b.onclick = () => { tabAktif = b.dataset.tab; renderAdmin(); });
+
+function renderAdmin() {
+  $('adminLogin').style.display = isLogin() ? 'none' : '';
+  $('adminPanel').style.display = isLogin() ? '' : 'none';
+  if (!isLogin()) return;
+  document.querySelectorAll('.tab').forEach(x => x.style.display = x.id === tabAktif ? '' : 'none');
+  document.querySelectorAll('.tabs button').forEach(b => b.classList.toggle('active', b.dataset.tab === tabAktif));
+  renderPesananAdmin(); renderArmada(); renderLaporan();
+}
+function resetData() {
+  if (!confirm(t('konfirm_reset'))) return;
+  DB = dataContoh(); simpan();
+  $('formMobilBox').innerHTML = '';
+  renderAdmin(); renderKatalog(); isiOpsiMobil(); hitungLive();
+  alert(t('reset_ok'));
+}
+
+/* =========================================================
+   12. ADMIN: KELOLA PESANAN
+   ========================================================= */
+function renderPesananAdmin() {
+  const fs = $('aFilterStatus').value, q = $('aCari').value.trim().toLowerCase();
+  const data = DB.pesanan.filter(p => (!fs || p.status === fs)
+      && (!q || (p.kode + ' ' + p.nama + ' ' + p.mobilNama).toLowerCase().includes(q)))
+    .sort((a, b) => b.kode.localeCompare(a.kode));
+  if (!data.length) { $('tblPesanan').innerHTML = `<p class="muted">${t('kosong')}</p>`; return; }
+  $('tblPesanan').innerHTML = `<table class="tbl"><tr><th>${t('th_kode')}</th><th>${t('th_pelanggan')}</th><th>${t('th_layanan')}</th>
+    <th>${t('th_mobil')}</th><th>${t('th_jadwal')}</th><th class="r">${t('th_total')}</th><th>${t('th_status')}</th><th>${t('th_aksi')}</th></tr>` +
+    data.map(p => `<tr><td><b>${p.kode}</b></td><td>${esc(p.nama)}<br><span class="muted">${esc(p.wa)}</span></td>
+      <td>${t('svc_' + p.layanan)}<br><span class="muted">${p.pax} pax${p.ot ? ', OT ' + p.ot + ' ' + t('jam') : ''}${p.zona === 'luar' ? ', ' + t('zona_luar') : ''}</span></td>
+      <td>${esc(p.mobilNama)}</td><td>${tgl(p.tanggal)}<br><span class="muted">${p.jam}</span></td><td class="r">${rp(p.total)}</td>
+      <td>${badgeStatus(p.status)}
+        ${ALUR_STATUS[p.status].length ? `<br><select style="margin-top:4px;padding:4px" onchange="ubahStatus('${p.kode}',this.value)">
+          <option value="">${t('ubah_ke')}</option>${ALUR_STATUS[p.status].map(s => `<option value="${s}">${t('st_' + s)}</option>`).join('')}</select>` : ''}</td>
+      <td style="white-space:nowrap"><button class="btn sec sm" onclick="strukKode('${p.kode}')">${t('btn_struk')}</button>
+        <button class="btn red sm" onclick="hapusPesanan('${p.kode}')">${t('btn_hapus')}</button></td></tr>`).join('') + '</table>';
+}
+// Ubah status sesuai alur: Menunggu → Dikonfirmasi → Selesai, atau Dibatalkan
+function ubahStatus(kode, status) {
+  const p = DB.pesanan.find(x => x.kode === kode);
+  if (!p || !ALUR_STATUS[p.status].includes(status)) return;
+  p.status = status; simpan();
+  renderAdmin(); renderKatalog(); isiOpsiMobil(); hitungLive();
+}
+function hapusPesanan(kode) {
+  if (!confirm(t('konfirm_hapus_pesanan', {k:kode}))) return;
+  DB.pesanan = DB.pesanan.filter(p => p.kode !== kode); simpan();
+  renderAdmin(); renderKatalog(); isiOpsiMobil(); hitungLive();
+}
+
+/* =========================================================
+   13. ADMIN: KELOLA ARMADA (tambah, edit, hapus mobil)
+   ========================================================= */
+function renderArmada() {
+  $('tblArmada').innerHTML = DB.mobil.length ? `<table class="tbl"><tr><th>${t('th_mobil')}</th><th>${t('th_tipe')}</th><th>${t('th_kap')}</th>
+    <th class="r">Full Day</th><th class="r">Half Day</th><th>${t('th_aksi')}</th></tr>` +
+    DB.mobil.map(m => `<tr><td>${m.ico || '🚗'} <b>${esc(m.nama)}</b></td><td>${esc(tipe(m))}</td>
+      <td>${m.kapasitas} ${t('penumpang')}, ${esc(m.bagasi)} ${t('bagasi')}</td><td class="r">${rp(m.full)}</td><td class="r">${rp(m.half)}</td>
+      <td style="white-space:nowrap"><button class="btn sec sm" onclick="formMobil(${m.id})">${t('btn_edit')}</button>
+      <button class="btn red sm" onclick="hapusMobil(${m.id})">${t('btn_hapus')}</button></td></tr>`).join('') + '</table>'
+    : `<p class="muted">${t('kosong')}</p>`;
+}
+// Tampilkan form tambah (id kosong) atau edit mobil
+function formMobil(id) {
+  const m = cariMobil(id) || {nama:'', tipe_id:'', tipe_en:'', kapasitas:'', bagasi:'', full:'', half:''};
+  $('formMobilBox').innerHTML = `<form class="card" style="margin-top:12px;background:#f8fbfb" onsubmit="simpanMobil(event,${id || 0})">
+    <h3>${t(id ? 'form_mobil_edit' : 'form_mobil_baru')}</h3>
+    <div class="row"><div class="f"><label>${t('f_nama_mobil')}</label><input id="mNama" value="${esc(m.nama)}"></div>
+      <div class="f"><label>${t('f_tipe_id')}</label><input id="mTipeId" value="${esc(m.tipe_id)}"></div>
+      <div class="f"><label>${t('f_tipe_en')}</label><input id="mTipeEn" value="${esc(m.tipe_en)}"></div></div>
+    <div class="row"><div class="f"><label>${t('f_kap')}</label><input id="mKap" type="number" min="1" value="${m.kapasitas}"></div>
+      <div class="f"><label>${t('f_bagasi')}</label><input id="mBag" value="${esc(m.bagasi)}"></div>
+      <div class="f"><label>${t('f_full')}</label><input id="mFull" type="number" min="0" step="1000" value="${m.full}"></div>
+      <div class="f"><label>${t('f_half')}</label><input id="mHalf" type="number" min="0" step="1000" value="${m.half}"></div></div>
+    <div id="mErr"></div>
+    <button class="btn">${t('btn_simpan')}</button> <button type="button" class="btn sec" onclick="$('formMobilBox').innerHTML=''">${t('btn_batal')}</button>
+  </form>`;
+  $('mNama').focus();
+}
+function simpanMobil(ev, id) {
+  ev.preventDefault();
+  const d = {nama:$('mNama').value.trim(), tipe_id:$('mTipeId').value.trim(), tipe_en:$('mTipeEn').value.trim() || $('mTipeId').value.trim(),
+             kapasitas:parseInt($('mKap').value) || 0, bagasi:$('mBag').value.trim() || '-',
+             full:parseInt($('mFull').value) || 0, half:parseInt($('mHalf').value) || 0};
+  if (!d.nama || !d.tipe_id || d.kapasitas < 1 || d.full <= 0 || d.half <= 0) { $('mErr').innerHTML = `<div class="alert err">${t('e_mobil_form')}</div>`; return; }
+  if (id) Object.assign(cariMobil(id), d);                        // edit
+  else DB.mobil.push({id: Math.max(0, ...DB.mobil.map(m => m.id)) + 1, ico:'🚗', ...d});   // tambah
+  simpan(); $('formMobilBox').innerHTML = '';
+  renderArmada(); renderKatalog(); isiOpsiMobil(); hitungLive();
+}
+function hapusMobil(id) {
+  const m = cariMobil(id);
+  if (!confirm(t('konfirm_hapus_mobil', {m:m.nama}))) return;
+  const aktif = DB.pesanan.some(p => p.mobilId === id && STATUS_AKTIF.includes(p.status));
+  if (aktif && !confirm(t('mobil_dipakai'))) return;
+  DB.mobil = DB.mobil.filter(x => x.id !== id); simpan();
+  renderArmada(); renderKatalog(); isiOpsiMobil(); hitungLive();
+}
+
+/* =========================================================
+   14. ADMIN: LAPORAN (filter bulan + cetak)
+   ========================================================= */
+function dataLaporan() {
+  const bulan = $('aBulan').value;   // format YYYY-MM, kosong = semua
+  const data = DB.pesanan.filter(p => !bulan || p.tanggal.startsWith(bulan)).sort((a, b) => a.tanggal.localeCompare(b.tanggal));
+  const perStatus = Object.fromEntries(STATUS.map(s => [s, data.filter(p => p.status === s).length]));
+  const dihitung = data.filter(p => p.status === 'Dikonfirmasi' || p.status === 'Selesai');   // pesanan yang dihitung pendapatan
+  const perLayanan = LAYANAN.map(l => {
+    const d = dihitung.filter(p => p.layanan === l);
+    return {l, n:d.length, total:d.reduce((s, p) => s + p.total, 0)};
+  });
+  const periode = bulan ? (() => { const [y, m] = bulan.split('-'); return `${BULAN[lang][m - 1]} ${y}`; })() : t('semua_periode');
+  return {data, perStatus, perLayanan, total:dihitung.reduce((s, p) => s + p.total, 0), periode};
+}
+function htmlLaporan(L, cetakMode) {
+  return `${cetakMode ? `<h2>PT. Bersama Berwisata Bali — ${t('lap_judul')}</h2>` : ''}
+    <p><b>${t('lap_periode')}:</b> ${L.periode}</p>
+    <div class="stats">
+      <div class="stat">${t('total_pesanan')}<b>${L.data.length}</b></div>
+      ${STATUS.map(s => `<div class="stat">${t('st_' + s)}<b>${L.perStatus[s]}</b></div>`).join('')}
+      <div class="stat">${t('total_pendapatan')}<b>${rp(L.total)}</b></div>
+    </div>
+    <p class="muted">${t('pendapatan_ket')}</p>
+    <h3>${t('per_layanan')}</h3>
+    <table class="tbl"><tr><th>${t('th_layanan')}</th><th class="r">${t('th_jumlah')}</th><th class="r">${t('th_pendapatan')}</th></tr>
+      ${L.perLayanan.map(x => `<tr><td>${t('svc_' + x.l)}</td><td class="r">${x.n}</td><td class="r">${rp(x.total)}</td></tr>`).join('')}
+      <tr><th>${t('total')}</th><th class="r">${L.perLayanan.reduce((s, x) => s + x.n, 0)}</th><th class="r">${rp(L.total)}</th></tr></table>
+    <h3 style="margin-top:18px">${t('daftar_pesanan')}</h3>
+    ${L.data.length ? `<div class="tblwrap"><table class="tbl"><tr><th>${t('th_kode')}</th><th>${t('th_jadwal')}</th><th>${t('th_pelanggan')}</th>
+      <th>${t('th_layanan')}</th><th>${t('th_mobil')}</th><th>${t('th_status')}</th><th class="r">${t('th_total')}</th></tr>
+      ${L.data.map(p => `<tr><td>${p.kode}</td><td>${tgl(p.tanggal)}</td><td>${esc(p.nama)}</td><td>${t('svc_' + p.layanan)}</td>
+        <td>${esc(p.mobilNama)}</td><td>${t('st_' + p.status)}</td><td class="r">${rp(p.total)}</td></tr>`).join('')}</table></div>`
+      : `<p class="muted">${t('kosong')}</p>`}
+    ${cetakMode ? `<p class="muted" style="margin-top:20px">${t('footer_note')}</p>` : ''}`;
+}
+function renderLaporan() { $('laporanIsi').innerHTML = htmlLaporan(dataLaporan(), false); }
+function cetakLaporan() { cetak(htmlLaporan(dataLaporan(), true)); }
+
+/* =========================================================
+   15. INISIALISASI SAAT HALAMAN DIBUKA
+   ========================================================= */
+$('katTanggal').value = $('pTanggal').value = hariIni();
+$('katTanggal').min = $('pTanggal').min = hariIni();
+terapkanBahasa();
+aturForm();
+buka('katalog');
+</script>
+</body>
+</html>

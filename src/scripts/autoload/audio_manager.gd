@@ -53,6 +53,9 @@ func _ready() -> void:
 		_kanal_sfx.append(p)
 
 
+## Bus Musik & SFX didefinisikan di res://default_bus_layout.tres agar sudah ada sejak mesin mulai.
+## Di versi web (pemutaran "sampel"), bus yang baru dibuat lewat kode tidak tersambung ke speaker
+## sehingga musik & efek tidak terdengar; fungsi ini hanya cadangan bila berkas tata letak hilang.
 func _siapkan_bus(nama: String) -> void:
 	if AudioServer.get_bus_index(nama) != -1:
 		return
